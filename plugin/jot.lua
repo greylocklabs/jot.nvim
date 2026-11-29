@@ -51,9 +51,9 @@ end, {
       end, names)
     end
     if words[2] == "todos" then
-      return vim.tbl_filter(function(view)
-        return view:find(typed, 1, true) == 1
-      end, { "today", "upcoming", "anytime", "all", "done" })
+      return vim.tbl_filter(function(word)
+        return word:find(typed, 1, true) == 1
+      end, { "today", "upcoming", "anytime", "all", "done", "p1", "p2", "p3", "p4" })
     end
     return {}
   end,

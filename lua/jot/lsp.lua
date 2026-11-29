@@ -15,8 +15,9 @@ function M.register()
   vim.lsp.enable(M.name)
 end
 
---- The client serving `buf`, else any running, else one started for the configured vault, or
---- the app's when none is set.
+--- The client for `buf`: the one serving it, or the one a to-do list keeps; else one running
+--- for the vault the buffer's file, or the working folder, is in; else one started for the
+--- configured vault, or the app's when none is set.
 ---@param buf integer?
 ---@return vim.lsp.Client?
 function M.client(buf)
@@ -25,9 +26,17 @@ function M.client(buf)
   if attached then
     return attached
   end
-  local running = vim.lsp.get_clients({ name = M.name })[1]
-  if running then
-    return running
+  local kept = vim.b[buf].jot_client and vim.lsp.get_client_by_id(vim.b[buf].jot_client)
+  if kept then
+    return kept
+  end
+  local file = vim.api.nvim_buf_get_name(buf)
+  local here = (file ~= "" and not file:match("^%a+://")) and file or vim.fn.getcwd()
+  for _, running in ipairs(vim.lsp.get_clients({ name = M.name })) do
+    local root = running.root_dir
+    if root and (here == root or here:sub(1, #root + 1) == root .. "/") then
+      return running
+    end
   end
   local root = config.options.vault and vim.fs.normalize(config.options.vault) or vim.fn.getcwd()
   local id = vim.lsp.start({
@@ -48,9 +57,10 @@ end
 --- Runs one of the server's commands, and gives its result, or nothing after saying why not.
 ---@param name string As `jot.daily`
 ---@param arguments table?
+---@param client vim.lsp.Client? The vault's server; else the one for the current buffer
 ---@return any
-function M.run(name, arguments)
-  local client = M.client()
+function M.run(name, arguments, client)
+  client = client or M.client()
   if not client then
     vim.notify(
       "jot: could not start " .. table.concat(config.options.cmd, " "),

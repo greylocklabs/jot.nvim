@@ -155,17 +155,11 @@ function M.backlinks()
   vim.lsp.buf.references({ includeDeclaration = false })
 end
 
---- The to-dos left in `view`: today, upcoming, anytime, all (the default) or done.
----@param view string?
-function M.todos(view)
-  pick.pick(lsp.run("jot.tasks", { view = view ~= "" and view or "all" }) or {}, {
-    prompt = "To-dos",
-    format = function(todo)
-      local due = todo.due ~= "" and ("  " .. todo.due) or ""
-      return (todo.done and "[x] " or "[ ] ") .. todo.title .. due .. "  " .. todo.note
-    end,
-    choose = open,
-  })
+--- The to-do list, as a buffer to tick, change, remove and add to: the to-dos in a view,
+--- today, upcoming, anytime, all (the default) or done, with a #tag and a priority, p1 to p4.
+---@param words string?
+function M.todos(words)
+  require("jot.todos").open(words)
 end
 
 --- Every tag, or the notes with `tag`.
