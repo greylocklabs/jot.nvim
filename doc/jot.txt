@@ -1,0 +1,211 @@
+*jot.txt*  Notes in a Jot vault, from Neovim
+
+                                                  *jot* *jot.nvim*
+
+jot.nvim writes notes in a Jot vault: links lead to their notes, a note's
+backlinks are its references, daily notes and to-dos are a key away, and the
+note the app shows is the one Neovim edits. It runs on `jot lsp`, the language
+server that comes with Jot, so the app and Neovim read the vault the same way.
+
+1. Setup ......................................... |jot-setup|
+2. Commands ...................................... |:Jot|
+3. Keys .......................................... |jot-keys|
+4. Configuration ................................. |jot-config|
+5. Lua API ....................................... |jot-api|
+6. The language server ........................... |jot-lsp|
+7. Coming from vimwiki ........................... |jot-vimwiki|
+
+==============================================================================
+1. Setup                                                         *jot-setup*
+
+jot.nvim needs Neovim 0.11 or later, and Jot with `jot lsp` on the PATH, from
+https://jotwriter.org. It needs no setup: opening a Markdown file inside a
+vault, a folder with a `.jot` folder in it, starts the language server and
+gives the note its keys. |:checkhealth| jot says whether all is in place.
+
+With lazy.nvim: >lua
+    {
+      "greylocklabs/jot.nvim",
+      ft = "markdown",
+      cmd = "Jot",
+      keys = {
+        { "<leader>jd", "<cmd>Jot today<cr>", desc = "Today's note" },
+        { "<leader>jf", "<cmd>Jot find<cr>", desc = "Find a note" },
+      },
+      opts = {},
+    }
+<
+What the vault itself keeps, such as where daily notes go and the templates
+they are made from, is set in the app or in the vault's `.jot/vault.yaml`, so
+the app, the `jot` command and Neovim agree on it.
+
+==============================================================================
+2. Commands                                                           *:Jot*
+
+Every command is a subcommand of `:Jot`, completed with <Tab>.
+
+:Jot index                                                     *:Jot-index*
+    Open the vault's index note, `index.md` at its root unless |jot-config|
+    names another, made when it is not there yet.
+
+:Jot today                                                     *:Jot-today*
+:Jot yesterday                                             *:Jot-yesterday*
+:Jot tomorrow                                               *:Jot-tomorrow*
+    Open that day's daily note, made from the vault's daily template when it
+    is not there yet.
+
+:Jot diary                                                     *:Jot-diary*
+    Pick from the daily notes, newest first.
+
+:Jot new [title]                                                 *:Jot-new*
+    Make a note in the notebook of the one open, asking its title when it is
+    not given.
+
+:Jot find                                                       *:Jot-find*
+    Pick a note by its title.
+
+:Jot search [words]                                           *:Jot-search*
+    Search the vault, as the app does, with `tag:` and `in:` too.
+
+:Jot link                                                       *:Jot-link*
+    Pick a note and put a link to it at the cursor.
+
+:Jot follow                                                   *:Jot-follow*
+    What <CR> does: tick the to-do whose box is under the cursor, follow the
+    link under it, or make one from the word under it. A link to a note that is
+    not there yet makes the note. A web page or an attachment opens in its own
+    program.
+
+:Jot back                                                       *:Jot-back*
+    Go back to where the window was before it followed a link.
+
+:Jot backlinks                                             *:Jot-backlinks*
+    The notes that link to this one, in the quickfix list.
+
+:Jot todos [view]                                              *:Jot-todos*
+    Pick from the to-dos left: `today`, `upcoming`, `anytime`, `all`, the
+    default, or `done`.
+
+:Jot toggle                                                   *:Jot-toggle*
+    Tick or untick the to-do on the cursor's line. A to-do whose own to-dos are
+    all done is ticked too, and unticked when one of them is not.
+
+:Jot tags [tag]                                                 *:Jot-tags*
+    Pick a tag, then a note with it; or, given a tag, a note with that one.
+
+:Jot rename [title]                                           *:Jot-rename*
+    Rename the note, or the one the link under the cursor leads to. Every link
+    to it follows, and its attachments move with it.
+
+:Jot open                                                       *:Jot-open*
+    Open the note in the Jot app.
+
+:Jot sync                                                       *:Jot-sync*
+    Sync the vault once, as the app is set to.
+
+==============================================================================
+3. Keys                                                           *jot-keys*
+
+A note in a vault gets these keys of its own, as vimwiki gives them:
+
+    <CR>       Follow or make a link, or tick the to-do whose box it is on.
+               In Visual mode, make the selection a link.
+    <BS>       Back to the note before.
+    <Tab>      The next link.
+    <S-Tab>    The link before.
+
+Neovim's own keys for a language server work on notes too, among them: >
+    K          The note a link leads to, shown in a window.
+    gd         Go to the note a link leads to.
+    grr        The notes that link here.
+    grn        Rename the note.
+    gO         The note's headings.
+<
+jot.nvim binds no keys outside notes. Every command is a <Plug> mapping, as
+`<Plug>(jot-today)` or `<Plug>(jot-find)`, and a function in |jot-api|, to bind
+as wanted: >lua
+    vim.keymap.set("n", "<leader>jd", "<Plug>(jot-today)", { desc = "Today's note" })
+    vim.keymap.set("n", "<leader>jf", require("jot").find, { desc = "Find a note" })
+<
+Every key it sets has a description, so which-key lists it.
+
+==============================================================================
+4. Configuration                                                *jot-config*
+
+`require("jot").setup()` takes these, shown with their defaults: >lua
+    require("jot").setup({
+      -- The language server: `jot lsp`, or a path to a build of it.
+      cmd = { "jot", "lsp" },
+      -- The vault for commands run outside one; else the one the app opened last.
+      vault = nil,
+      -- The note :Jot index opens, from the vault's root.
+      index = "index.md",
+      -- How lists are shown: "select", through vim.ui.select, or "quickfix".
+      picker = "select",
+      keys = {
+        -- A note's keys, by what they do; a key set to false is left alone.
+        buffer = {
+          follow = "<CR>",
+          back = "<BS>",
+          next_link = "<Tab>",
+          prev_link = "<S-Tab>",
+        },
+      },
+    })
+<
+`keys = false` leaves every key alone. Lists go through |vim.ui.select()|, so a
+picker that takes it over, such as Telescope's ui-select, fzf-lua, snacks or
+mini.pick, shows them.
+
+==============================================================================
+5. Lua API                                                         *jot-api*
+
+`require("jot")` has a function for each command, named as it is, as
+`require("jot").today()`, `.find()` or `.todos("upcoming")`, and these:
+
+setup({opts})                                                  *jot.setup()*
+    Sets jot.nvim up with {opts} over its defaults, as |jot-config| says.
+
+next_link()                                                *jot.next_link()*
+prev_link()                                                *jot.prev_link()*
+    Move to the next or previous link.
+
+==============================================================================
+6. The language server                                             *jot-lsp*
+
+`jot lsp` serves a vault to any editor that speaks the Language Server
+Protocol. Without jot.nvim, Neovim needs only: >lua
+    vim.lsp.config("jot", {
+      cmd = { "jot", "lsp" },
+      filetypes = { "markdown" },
+      root_markers = { ".jot" },
+    })
+    vim.lsp.enable("jot")
+<
+It gives a link's note, a note's backlinks, the note behind a link on hover,
+completion of link targets, headings and tags, the note's headings, notes by
+title, warnings for links that reach nothing, and renaming with every link.
+jot.nvim's commands use what it gives besides, through
+`workspace/executeCommand`.
+
+==============================================================================
+7. Coming from vimwiki                                         *jot-vimwiki*
+
+Jot writes plain Markdown links, `[words](note.md)`, where vimwiki writes
+`[[note]]`. What vimwiki does, jot.nvim does so:
+
+    vimwiki                         jot.nvim ~
+    <Leader>ww  index               :Jot index
+    <Leader>w<Leader>w  today       :Jot today
+    <Leader>w<Leader>y  yesterday   :Jot yesterday
+    <Leader>w<Leader>m  tomorrow    :Jot tomorrow
+    <Leader>wi  diary index         :Jot diary
+    <CR>  follow or make a link     <CR>
+    <BS>  back                      <BS>
+    <Tab> <S-Tab>  next, previous   <Tab> <S-Tab>
+    <C-Space>  toggle a to-do       <CR> on its box, or :Jot toggle
+    <Leader>wr  rename              :Jot rename, or grn
+    :VimwikiBacklinks               :Jot backlinks, or grr
+    :VimwikiSearch                  :Jot search
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
