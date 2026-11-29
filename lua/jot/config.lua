@@ -3,6 +3,7 @@ local M = {}
 
 ---@class jot.Keys
 ---@field buffer table<string, string|false>|false Keys in a note, by action
+---@field todos table<string, string|false>|false Keys in the to-do list, by action
 
 ---@class jot.Options
 ---@field cmd string[] The language server, as `jot lsp` or a path to a build of it
@@ -24,6 +25,12 @@ M.defaults = {
       next_link = "<Tab>",
       prev_link = "<S-Tab>",
     },
+    todos = {
+      enter = "<CR>",
+      jump = "gf",
+      refresh = "R",
+      next_view = "gv",
+    },
   },
 }
 
@@ -37,8 +44,12 @@ function M.apply(opts)
   -- `keys = false` turns them all off, and a key set to false leaves just that one off.
   if opts.keys == false then
     options.keys = false
-  elseif type(opts.keys) == "table" and opts.keys.buffer == false then
-    options.keys.buffer = false
+  elseif type(opts.keys) == "table" then
+    for _, set in ipairs({ "buffer", "todos" }) do
+      if opts.keys[set] == false then
+        options.keys[set] = false
+      end
+    end
   end
   M.options = options
 end

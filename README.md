@@ -27,6 +27,8 @@ In a note, `<CR>` follows a link, makes one from the word under the cursor, or t
 
 Everything else is a `:Jot` command: `index`, `today`, `yesterday`, `tomorrow`, `diary`, `new`, `find`, `search`, `link`, `backlinks`, `todos`, `toggle`, `tags`, `rename`, `open` and `sync`. jot.nvim binds no keys outside notes; each command is a `<Plug>` mapping, as `<Plug>(jot-today)`, and a function, as `require("jot").today()`, to bind under a prefix of your own.
 
+`:Jot todos` gathers the to-dos of every note into one buffer, with the app's views: `<CR>` ticks one in its note, `gf` opens its note, and editing the list and writing it changes the to-dos where they are, removes deleted ones and adds new lines to the inbox.
+
 `:help jot` has the rest: every command, the options, and how vimwiki's commands map to Jot's.
 
 ## Develop

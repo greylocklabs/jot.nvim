@@ -141,6 +141,103 @@ test("links to a note picked from the list", function()
   eq(line(1), "# Home[Mara](People/Mara.md)", "inserted")
 end, { lsp = true })
 
+--- The text of the note at `path` in `dir`, as saved.
+local function saved(dir, path)
+  local file = io.open(dir .. "/" .. path)
+  if not file then
+    return nil
+  end
+  local text = file:read("*a")
+  file:close()
+  return text
+end
+
+--- The row, from 1, of the first line in the buffer that holds `words`.
+local function row_of(words)
+  for row, each in ipairs(vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
+    if each:find(words, 1, true) then
+      return row
+    end
+  end
+end
+
+test("lists to-dos from every note, grouped as the app does", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot todos")
+  eq(vim.fn.bufname(), "jot://todos/" .. vim.fs.basename(dir) .. "/all", "buffer")
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  assert(vim.tbl_contains(lines, "## Overdue"), vim.inspect(lines))
+  assert(vim.tbl_contains(lines, "- [ ] Call Mara @due 2026-01-01"), vim.inspect(lines))
+  assert(vim.tbl_contains(lines, "## Home"), vim.inspect(lines))
+  assert(
+    vim.tbl_contains(lines, "    - [ ] Tent") or vim.tbl_contains(lines, "- [ ] Tent"),
+    vim.inspect(lines)
+  )
+  vim.cmd("Jot todos today")
+  eq(vim.fn.bufname(), "jot://todos/" .. vim.fs.basename(dir) .. "/today", "today's")
+  assert(row_of("Call Mara") and not row_of("Tent"), "only what is due")
+end, { lsp = true })
+
+test("ticks a to-do in its note from the list", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot todos")
+  vim.api.nvim_win_set_cursor(0, { row_of("Tent"), 3 })
+  keys("<CR>")
+  assert(saved(dir, "Home.md"):match("%- %[x%] Tent @done "), saved(dir, "Home.md"))
+  assert(saved(dir, "Home.md"):match("%- %[x%] Pack @done "), "and its parent")
+  assert(not row_of("Tent"), "drawn again without it")
+end, { lsp = true })
+
+test("writes the list's changes to their notes, and new ones to the inbox", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot todos")
+  local call = row_of("Call Mara")
+  vim.api.nvim_buf_set_lines(0, call - 1, call, false, { "- [ ] Call Mara back @due 2026-01-01" })
+  local pack = row_of("Pack")
+  vim.api.nvim_buf_set_lines(0, pack - 1, pack, false, {})
+  vim.api.nvim_buf_set_lines(0, -1, -1, false, { "- [ ] Buy rope" })
+  vim.cmd("write")
+  assert(
+    saved(dir, "People/Mara.md"):find("- [ ] Call Mara back @due 2026-01-01", 1, true),
+    "words"
+  )
+  assert(not saved(dir, "Home.md"):find("Pack", 1, true), saved(dir, "Home.md"))
+  assert(saved(dir, "Home.md"):find("Tent", 1, true), "the rest stays")
+  assert((saved(dir, "Inbox.md") or ""):find("- [ ] Buy rope", 1, true), "inbox")
+  eq(vim.bo.modified, false, "written")
+  assert(row_of("Buy rope"), "drawn again with it")
+end, { lsp = true })
+
+test("keeps a to-do changed with cc in its own note", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot todos")
+  vim.api.nvim_win_set_cursor(0, { row_of("Call Mara"), 0 })
+  keys("cc- [ ] Call Mara soon @due 2026-01-01<Esc>")
+  vim.cmd("write")
+  assert(saved(dir, "People/Mara.md"):find("- [ ] Call Mara soon @due", 1, true), "changed")
+  eq(saved(dir, "Inbox.md"), nil, "nothing added")
+end, { lsp = true })
+
+test("opens a to-do's note at its line", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot todos")
+  vim.api.nvim_win_set_cursor(0, { row_of("Call Mara"), 0 })
+  keys("gf")
+  eq(vim.fn.expand("%:p"), dir .. "/People/Mara.md", "note")
+  eq(vim.api.nvim_win_get_cursor(0)[1], 7, "line")
+end, { lsp = true })
+
+test("reads a view, a tag and a priority in any order", function()
+  local todos = require("jot.todos")
+  eq(todos.filter("p2 #work upcoming"), { view = "upcoming", tag = "work", priority = 2 })
+  eq(todos.filter(""), { view = "all" })
+end)
+
 for _, each in ipairs(tests) do
   if each.lsp and not has_lsp then
     skipped = skipped + 1

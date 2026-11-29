@@ -10,6 +10,7 @@ server that comes with Jot, so the app and Neovim read the vault the same way.
 1. Setup ......................................... |jot-setup|
 2. Commands ...................................... |:Jot|
 3. Keys .......................................... |jot-keys|
+   The to-do list ................................ |jot-todos|
 4. Configuration ................................. |jot-config|
 5. Lua API ....................................... |jot-api|
 6. The language server ........................... |jot-lsp|
@@ -82,9 +83,11 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 :Jot backlinks                                             *:Jot-backlinks*
     The notes that link to this one, in the quickfix list.
 
-:Jot todos [view]                                              *:Jot-todos*
-    Pick from the to-dos left: `today`, `upcoming`, `anytime`, `all`, the
-    default, or `done`.
+:Jot todos [view] [#tag] [p1-p4]                               *:Jot-todos*
+    Open the to-do list: the to-dos of every note in a buffer, to tick, change,
+    remove and add to, as |jot-todos| says. The view is `today`, `upcoming`,
+    `anytime`, `all`, the default, or `done`, as in the app, and a tag and a
+    priority narrow it.
 
 :Jot toggle                                                   *:Jot-toggle*
     Tick or untick the to-do on the cursor's line. A to-do whose own to-dos are
@@ -129,6 +132,32 @@ as wanted: >lua
 <
 Every key it sets has a description, so which-key lists it.
 
+------------------------------------------------------------------------------
+The to-do list                                                   *jot-todos*
+
+`:Jot todos` gathers the to-dos of every note into one buffer, under the days
+they are due, or their notes, as the app groups them. Each line is the to-do as
+its note writes it, `- [ ] Call Mara @due 2026-12-01 @p2`, with its note beside
+it.
+
+    <CR>    On a box, tick or untick the to-do in its note at once, with the
+            day it was done, its next one when it repeats, and its parents
+            when all their own to-dos are done. Elsewhere, open its note.
+    gf      Open the to-do's note at its line.
+    gv      The next view: today, upcoming, anytime, all, done.
+    R       Draw the list again.
+
+Edit the list as text, and |:write| it to make the changes in the notes:
+
+- A changed line changes that to-do's words, or its box, where it is.
+- A deleted line removes the to-do from its note.
+- A new `- [ ]` line is added to the vault's inbox, read as quick add reads
+  it, so `Call Mara tomorrow 3pm #work` is due then.
+
+A to-do changed in its note since the list was drawn is left alone, and said
+so. A note with changes of its own still to save gets the list's changes too,
+and is left for you to save. Each list keeps to the vault it was opened from.
+
 ==============================================================================
 4. Configuration                                                *jot-config*
 
@@ -149,6 +178,13 @@ Every key it sets has a description, so which-key lists it.
           back = "<BS>",
           next_link = "<Tab>",
           prev_link = "<S-Tab>",
+        },
+        -- The to-do list's keys, as |jot-todos| says.
+        todos = {
+          enter = "<CR>",
+          jump = "gf",
+          refresh = "R",
+          next_view = "gv",
         },
       },
     })
@@ -204,6 +240,7 @@ Jot writes plain Markdown links, `[words](note.md)`, where vimwiki writes
     <BS>  back                      <BS>
     <Tab> <S-Tab>  next, previous   <Tab> <S-Tab>
     <C-Space>  toggle a to-do       <CR> on its box, or :Jot toggle
+    :VimwikiCheckLinks              warnings as you type
     <Leader>wr  rename              :Jot rename, or grn
     :VimwikiBacklinks               :Jot backlinks, or grr
     :VimwikiSearch                  :Jot search
