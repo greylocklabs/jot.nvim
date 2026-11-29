@@ -45,10 +45,6 @@ the app, the `jot` command and Neovim agree on it.
 
 Every command is a subcommand of `:Jot`, completed with <Tab>.
 
-:Jot index                                                     *:Jot-index*
-    Open the vault's index note, `index.md` at its root unless |jot-config|
-    names another, made when it is not there yet.
-
 :Jot today                                                     *:Jot-today*
 :Jot yesterday                                             *:Jot-yesterday*
 :Jot tomorrow                                               *:Jot-tomorrow*
@@ -167,8 +163,6 @@ and is left for you to save. Each list keeps to the vault it was opened from.
       cmd = { "jot", "lsp" },
       -- The vault for commands run outside one; else the one the app opened last.
       vault = nil,
-      -- The note :Jot index opens, from the vault's root.
-      index = "index.md",
       -- How lists are shown: "select", through vim.ui.select, or "quickfix".
       picker = "select",
       keys = {
@@ -231,7 +225,7 @@ Jot writes plain Markdown links, `[words](note.md)`, where vimwiki writes
 `[[note]]`. What vimwiki does, jot.nvim does so:
 
     vimwiki                         jot.nvim ~
-    <Leader>ww  index               :Jot index
+    <Leader>ww  index               :Jot find; Jot has no index note
     <Leader>w<Leader>w  today       :Jot today
     <Leader>w<Leader>y  yesterday   :Jot yesterday
     <Leader>w<Leader>m  tomorrow    :Jot tomorrow
