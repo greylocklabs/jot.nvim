@@ -25,25 +25,6 @@ local function root()
   return vault and vault.root or nil
 end
 
---- The note `:Jot index` names, made when it is not there yet.
-function M.index()
-  local vault = root()
-  if not vault then
-    return
-  end
-  local path = vim.fs.joinpath(vault, config.options.index)
-  if vim.uv.fs_stat(path) then
-    notes.open(vim.uri_from_fname(path))
-    return
-  end
-  local name = vim.fn.fnamemodify(config.options.index, ":t:r")
-  local folder = vim.fn.fnamemodify(config.options.index, ":h")
-  local made = lsp.run("jot.new", { title = name, folder = folder == "." and "" or folder })
-  if made then
-    notes.open(made.uri)
-  end
-end
-
 ---@param offset integer Days from today
 local function day(offset)
   local note = lsp.run("jot.daily", { offset = offset })
@@ -228,7 +209,6 @@ end
 
 --- `:Jot` subcommands, by name, with what each takes.
 M.commands = {
-  index = M.index,
   today = M.today,
   yesterday = M.yesterday,
   tomorrow = M.tomorrow,

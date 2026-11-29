@@ -8,7 +8,6 @@ local M = {}
 ---@class jot.Options
 ---@field cmd string[] The language server, as `jot lsp` or a path to a build of it
 ---@field vault string? The vault for commands run outside one; else the one the app opened last
----@field index string The note `:Jot index` opens, from the vault's root
 ---@field picker "select"|"quickfix" How lists are shown: vim.ui.select, or the quickfix list
 ---@field keys jot.Keys|false
 
@@ -16,7 +15,6 @@ local M = {}
 M.defaults = {
   cmd = { "jot", "lsp" },
   vault = nil,
-  index = "index.md",
   picker = "select",
   keys = {
     buffer = {
