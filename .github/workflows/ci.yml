@@ -16,12 +16,17 @@ jobs:
       - uses: JohnnyMorganz/stylua-action@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          version: latest
+          version: 2.3.1
           args: --check .
-      - uses: NTBBloodbath/selene-action@v1.0.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          args: lua plugin tests
+      - name: Lint with selene
+        env:
+          SELENE: "0.29.0"
+        run: |
+          curl -fsSL -o selene.zip \
+            "https://github.com/Kampfkarren/selene/releases/download/$SELENE/selene-$SELENE-linux.zip"
+          unzip -q selene.zip -d "$RUNNER_TEMP/selene"
+          chmod +x "$RUNNER_TEMP/selene/selene"
+          "$RUNNER_TEMP/selene/selene" lua plugin tests
 
   test:
     runs-on: ubuntu-latest
