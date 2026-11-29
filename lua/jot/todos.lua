@@ -7,7 +7,7 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("jot.todos")
 
-M.views = { "today", "upcoming", "anytime", "all", "done" }
+M.views = { "today", "upcoming", "anytime", "all", "done", "inbox" }
 
 --- What each list buffer shows, by buffer: its filter, and its to-dos by their marks.
 ---@class jot.TodoList

@@ -86,8 +86,8 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 :Jot todos [view] [#tag] [p1-p4]                               *:Jot-todos*
     Open the to-do list: the to-dos of every note in a buffer, to tick, change,
     remove and add to, as |jot-todos| says. The view is `today`, `upcoming`,
-    `anytime`, `all`, the default, or `done`, as in the app, and a tag and a
-    priority narrow it.
+    `anytime`, `all`, the default, `done` or `inbox`, as in the app, and a tag
+    and a priority narrow it. The inbox view needs a Jot newer than 0.8.4.
 
 :Jot toggle                                                   *:Jot-toggle*
     Tick or untick the to-do on the cursor's line. A to-do whose own to-dos are
@@ -144,7 +144,7 @@ it.
             day it was done, its next one when it repeats, and its parents
             when all their own to-dos are done. Elsewhere, open its note.
     gf      Open the to-do's note at its line.
-    gv      The next view: today, upcoming, anytime, all, done.
+    gv      The next view: today, upcoming, anytime, all, done, inbox.
     R       Draw the list again.
 
 Edit the list as text, and |:write| it to make the changes in the notes:
