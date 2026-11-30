@@ -182,6 +182,10 @@ test("searches to-dos, with a Jot that can", function()
   local dir = vault()
   edit(dir, "Home.md")
   if require("jot.lsp").named("jot.todos", "") == "" then
+    -- An older Jot cannot search, so no list is opened rather than every to-do.
+    local before = vim.api.nvim_get_current_buf()
+    vim.cmd("Jot todos tent")
+    eq(vim.api.nvim_get_current_buf(), before, "no list")
     return
   end
   vim.cmd("Jot todos tent")
