@@ -85,11 +85,7 @@ end
 ---@param buf integer
 local function render(buf)
   local list = lists[buf]
-  local command = lsp.named("jot.todos", "jot.tasks", list.client)
-  if list.filter.query and command == "jot.tasks" then
-    vim.notify("jot: searching to-dos needs Jot 0.9 or later", vim.log.levels.WARN)
-  end
-  local todos = lsp.run(command, {
+  local todos = lsp.run(lsp.named("jot.todos", "jot.tasks", list.client), {
     view = list.filter.view,
     tag = list.filter.tag,
     priority = list.filter.priority,
@@ -346,6 +342,11 @@ function M.open(filter, client)
   end
   -- The vault's server: the note's own, else the one jot.nvim would start; the list keeps it.
   client = client or lsp.client()
+  -- An older Jot ignores a search, and would list every to-do as if it had found them.
+  if filter.query and lsp.named("jot.todos", "", client) == "" then
+    vim.notify("jot: searching to-dos needs Jot 0.9 or later", vim.log.levels.WARN)
+    return
+  end
   local bufname = name(filter, client and client.root_dir)
   local buf = vim.fn.bufnr(bufname)
   if buf == -1 then
