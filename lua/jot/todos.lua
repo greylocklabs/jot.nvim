@@ -349,7 +349,13 @@ function M.open(filter, client)
     return
   end
   local bufname = name(filter, client and client.root_dir)
-  local buf = vim.fn.bufnr(bufname)
+  -- By its whole name: bufnr() reads a pattern, so `all` would find `all tent`.
+  local buf = -1
+  for _, each in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_get_name(each) == bufname then
+      buf = each
+    end
+  end
   if buf == -1 then
     buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_buf_set_name(buf, bufname)

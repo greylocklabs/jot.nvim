@@ -190,6 +190,11 @@ test("searches to-dos, with a Jot that can", function()
   end
   vim.cmd("Jot todos tent")
   assert(row_of("Tent") and not row_of("Call Mara"), "only what the search finds")
+  -- The plain list is a list of its own, not the search's.
+  local search = vim.api.nvim_get_current_buf()
+  vim.cmd("Jot todos")
+  assert(vim.api.nvim_get_current_buf() ~= search, "a buffer of its own")
+  assert(row_of("Call Mara"), "every to-do")
 end, { lsp = true })
 
 test("ticks a to-do in its note from the list", function()
