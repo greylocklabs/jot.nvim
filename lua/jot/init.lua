@@ -241,20 +241,38 @@ function M.rename_notebook(name)
     if not to or vim.trim(to) == "" then
       return
     end
-    -- Saved first, as the server will not rewrite what an editor has not saved.
-    vim.cmd("silent! wall")
+    -- The vault's notes are saved first, as the rename rewrites them on disk; one that will not
+    -- save stops it, so no edits are lost.
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      local file = vim.api.nvim_buf_get_name(buf)
+      if vim.bo[buf].modified and file:sub(1, #vault + 1) == vault .. "/" then
+        pcall(vim.api.nvim_buf_call, buf, function()
+          vim.cmd("silent write")
+        end)
+        if vim.bo[buf].modified then
+          vim.notify("jot: save " .. file:sub(#vault + 2) .. " first", vim.log.levels.WARN)
+          return
+        end
+      end
+    end
     local done = lsp.run("jot.renameNotebook", { path = folder, name = vim.trim(to) })
     if not done then
       return
     end
+    -- Each note open in it follows to its new path; one whose new path is open already, saved
+    -- as it was, is let go.
     local from = vault .. "/" .. folder .. "/"
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       local file = vim.api.nvim_buf_get_name(buf)
       if file:sub(1, #from) == from then
-        vim.api.nvim_buf_set_name(buf, vault .. "/" .. done.path .. "/" .. file:sub(#from + 1))
-        vim.api.nvim_buf_call(buf, function()
-          vim.cmd("silent! edit!")
-        end)
+        local moved = vault .. "/" .. done.path .. "/" .. file:sub(#from + 1)
+        if pcall(vim.api.nvim_buf_set_name, buf, moved) then
+          vim.api.nvim_buf_call(buf, function()
+            vim.cmd("silent! edit!")
+          end)
+        else
+          pcall(vim.api.nvim_buf_delete, buf, {})
+        end
       end
     end
     vim.cmd("silent! checktime")

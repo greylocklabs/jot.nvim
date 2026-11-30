@@ -256,8 +256,11 @@ test("renames the notebook, with a Jot that can", function()
   if require("jot.lsp").named("jot.renameNotebook", "") == "" then
     return
   end
+  -- Unsaved edits are saved first, not lost.
+  vim.api.nvim_buf_set_lines(0, -1, -1, false, { "Kept." })
   vim.cmd("Jot rename_notebook Cast")
   eq(vim.fn.expand("%:p"), dir .. "/Cast/Mara.md", "the open note follows")
+  assert(saved(dir, "Cast/Mara.md"):find("Kept.", 1, true), "edits kept")
   eq(vim.fn.isdirectory(dir .. "/People"), 0, "moved")
   assert(saved(dir, "Home.md"):find("Cast/Mara.md", 1, true), saved(dir, "Home.md"))
 end, { lsp = true })
