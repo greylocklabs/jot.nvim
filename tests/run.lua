@@ -178,6 +178,16 @@ test("lists to-dos from every note, grouped as the app does", function()
   assert(row_of("Call Mara") and not row_of("Tent"), "only what is due")
 end, { lsp = true })
 
+test("searches to-dos, with a Jot that can", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  if require("jot.lsp").named("jot.todos", "") == "" then
+    return
+  end
+  vim.cmd("Jot todos tent")
+  assert(row_of("Tent") and not row_of("Call Mara"), "only what the search finds")
+end, { lsp = true })
+
 test("ticks a to-do in its note from the list", function()
   local dir = vault()
   edit(dir, "Home.md")
@@ -248,7 +258,21 @@ test("reads a view, a tag and a priority in any order", function()
   eq(todos.filter("p2 #work upcoming"), { view = "upcoming", tag = "work", priority = 2 })
   eq(todos.filter("inbox"), { view = "inbox" })
   eq(todos.filter(""), { view = "all" })
+  -- The rest is a search; a priority NOT or OR joins to is the search's.
+  eq(
+    todos.filter("today due:..friday NOT tag:home"),
+    { view = "today", query = "due:..friday NOT tag:home" }
+  )
+  eq(todos.filter("NOT p1 #work"), { view = "all", tag = "work", query = "NOT p1" })
 end)
+
+test("completes tags for :Jot todos", function()
+  local dir = vault()
+  vim.fn.writefile({ "# Cast", "", "#cast" }, dir .. "/Cast.md")
+  edit(dir, "Home.md")
+  local tags = vim.fn.getcompletion("Jot todos #", "cmdline")
+  eq(tags, { "#cast" })
+end, { lsp = true })
 
 for _, each in ipairs(tests) do
   if each.lsp and not has_lsp then

@@ -83,6 +83,19 @@ function M.run(name, arguments, client)
   return reply.result
 end
 
+--- `name` when the server offers it, else `older`, what a Jot before 0.9 calls it.
+---@param name string
+---@param older string
+---@param client vim.lsp.Client?
+---@return string
+function M.named(name, older, client)
+  client = client or M.client()
+  local offered = client
+      and vim.tbl_get(client.server_capabilities or {}, "executeCommandProvider", "commands")
+    or {}
+  return vim.list_contains(offered, name) and name or older
+end
+
 --- Where the cursor is, as the server reads a place.
 ---@return table
 function M.here()

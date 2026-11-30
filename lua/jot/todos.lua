@@ -20,20 +20,28 @@ M.views = { "today", "upcoming", "anytime", "all", "done", "inbox" }
 ---@type table<integer, jot.TodoList>
 local lists = {}
 
---- Reads `:Jot todos` words: a view, a #tag and a priority, p1 to p4, in any order.
+--- Reads `:Jot todos` words: a view, a #tag and a priority, p1 to p4, in any order, and the
+--- rest a search, as `jot todos` reads it.
 ---@param words string?
----@return { view: string, tag: string?, priority: integer? }
+---@return { view: string, tag: string?, priority: integer?, query: string? }
 function M.filter(words)
   local filter = { view = "all" }
-  for word in (words or ""):gmatch("%S+") do
-    if vim.tbl_contains(M.views, word) then
-      filter.view = word
-    elseif word:match("^#") then
+  local rest, viewed = {}, false
+  local list = vim.split(vim.trim(words or ""), "%s+", { trimempty = true })
+  for i, word in ipairs(list) do
+    -- One NOT or OR joins to is the search's, as `NOT p1`.
+    local joined = list[i - 1] == "NOT" or list[i - 1] == "OR" or list[i + 1] == "OR"
+    if vim.tbl_contains(M.views, word) and not viewed and not joined then
+      filter.view, viewed = word, true
+    elseif word:match("^#") and not filter.tag and not joined then
       filter.tag = word:sub(2)
-    elseif word:match("^[pP][1-4]$") then
+    elseif word:match("^[pP][1-4]$") and not filter.priority and not joined then
       filter.priority = tonumber(word:sub(2))
+    else
+      table.insert(rest, word)
     end
   end
+  filter.query = #rest > 0 and table.concat(rest, " ") or nil
   return filter
 end
 
@@ -48,6 +56,9 @@ local function name(filter, vault)
   end
   if filter.priority then
     table.insert(parts, "p" .. filter.priority)
+  end
+  if filter.query then
+    table.insert(parts, filter.query)
   end
   return table.concat(parts, " ")
 end
@@ -74,10 +85,15 @@ end
 ---@param buf integer
 local function render(buf)
   local list = lists[buf]
-  local todos = lsp.run("jot.tasks", {
+  local command = lsp.named("jot.todos", "jot.tasks", list.client)
+  if list.filter.query and command == "jot.tasks" then
+    vim.notify("jot: searching to-dos needs Jot 0.9 or later", vim.log.levels.WARN)
+  end
+  local todos = lsp.run(command, {
     view = list.filter.view,
     tag = list.filter.tag,
     priority = list.filter.priority,
+    query = list.filter.query,
   }, list.client) or {}
   local lines, marks, last = {}, {}, nil
   for _, todo in ipairs(todos) do
@@ -218,7 +234,11 @@ local function write(buf)
     vim.bo[buf].modified = false
     return
   end
-  local result = lsp.run("jot.tasks.apply", { changes = changes, add = added }, list.client)
+  local result = lsp.run(
+    lsp.named("jot.todos.apply", "jot.tasks.apply", list.client),
+    { changes = changes, add = added },
+    list.client
+  )
   if not result then
     return
   end

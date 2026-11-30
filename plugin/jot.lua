@@ -51,9 +51,18 @@ end, {
       end, names)
     end
     if words[2] == "todos" then
+      local choices =
+        { "today", "upcoming", "anytime", "all", "done", "inbox", "p1", "p2", "p3", "p4" }
+      -- Tags only once one is begun, as asking for them may start the server.
+      if typed:match("^#") then
+        choices = {}
+        for _, each in ipairs(require("jot.lsp").run("jot.tags") or {}) do
+          table.insert(choices, "#" .. each.tag)
+        end
+      end
       return vim.tbl_filter(function(word)
         return word:find(typed, 1, true) == 1
-      end, { "today", "upcoming", "anytime", "all", "done", "inbox", "p1", "p2", "p3", "p4" })
+      end, choices)
     end
     return {}
   end,

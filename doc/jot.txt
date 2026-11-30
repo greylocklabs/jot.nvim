@@ -79,11 +79,13 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 :Jot backlinks                                             *:Jot-backlinks*
     The notes that link to this one, in the quickfix list.
 
-:Jot todos [view] [#tag] [p1-p4]                               *:Jot-todos*
+:Jot todos [view] [#tag] [p1-p4] [search]                      *:Jot-todos*
     Open the to-do list: the to-dos of every note in a buffer, to tick, change,
     remove and add to, as |jot-todos| says. The view is `today`, `upcoming`,
     `anytime`, `all`, the default, `done` or `inbox`, as in the app, and a tag
-    and a priority narrow it. The inbox view needs a Jot newer than 0.8.4.
+    and a priority narrow it. Other words are a search, as `jot todos` reads
+    it: `:Jot todos due:..friday NOT tag:home`. Tags complete once `#` is
+    typed. The inbox view needs a Jot newer than 0.8.4, and a search Jot 0.9.
 
 :Jot toggle                                                   *:Jot-toggle*
     Tick or untick the to-do on the cursor's line. A to-do whose own to-dos are
