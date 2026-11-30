@@ -343,7 +343,8 @@ function M.open(filter, client)
   -- The vault's server: the note's own, else the one jot.nvim would start; the list keeps it.
   client = client or lsp.client()
   -- An older Jot ignores a search, and would list every to-do as if it had found them.
-  if filter.query and lsp.named("jot.todos", "", client) == "" then
+  -- Without a server, render says why, as it cannot start.
+  if filter.query and client and lsp.named("jot.todos", "", client) == "" then
     vim.notify("jot: searching to-dos needs Jot 0.9 or later", vim.log.levels.WARN)
     return
   end
