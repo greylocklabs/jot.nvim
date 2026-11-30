@@ -30,14 +30,33 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # Jot's .deb is built for Debian trixie, so the tests run there with the latest release,
+    # and those that need `jot lsp` run rather than being skipped.
+    container: debian:trixie
     strategy:
       matrix:
         nvim: [v0.11.0, stable]
     steps:
+      - name: Install tools
+        run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends ca-certificates curl git jq
       - uses: actions/checkout@v4
-      - uses: rhysd/action-setup-vim@v1
-        with:
-          neovim: true
-          version: ${{ matrix.nvim }}
+      - name: Install Neovim
+        run: |
+          curl -fsSL -o nvim.tar.gz \
+            "https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/nvim-linux-x86_64.tar.gz"
+          tar -xzf nvim.tar.gz -C /opt
+          ln -s /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/nvim
+      - name: Install Jot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/greylocklabs/jot/releases/latest |
+            jq -r '.assets[] | select(.name | test("^jot_.*_amd64\\.deb$")) | .browser_download_url')
+          curl -fsSL -o jot.deb "$url"
+          apt-get install -yq ./jot.deb
+          jot --help | grep -q "^ *lsp "
       - name: Test
         run: nvim --headless --clean -l tests/run.lua
