@@ -197,6 +197,41 @@ test("searches to-dos, with a Jot that can", function()
   assert(row_of("Call Mara"), "every to-do")
 end, { lsp = true })
 
+test("adds a to-do to the inbox as said", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot add call Soren p1")
+  assert(saved(dir, "Inbox.md"):find("- [ ] call Soren @p1", 1, true), saved(dir, "Inbox.md"))
+end, { lsp = true })
+
+test("says what is in the vault", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  local notify = vim.notify
+  local said
+  vim.notify = function(message)
+    said = message
+  end
+  vim.cmd("Jot status")
+  vim.notify = notify
+  assert(said and said:find("2 notes", 1, true), said)
+end, { lsp = true })
+
+test("lists a notebook's notes to open one", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  local select = vim.ui.select
+  local shown
+  vim.ui.select = function(items, opts, choose)
+    shown = vim.tbl_map(opts.format_item, items)
+    choose(items[1])
+  end
+  vim.cmd("Jot ls People")
+  vim.ui.select = select
+  eq(shown, { "Mara  People" }, "listed")
+  eq(vim.fn.expand("%:p"), dir .. "/People/Mara.md", "opened")
+end, { lsp = true })
+
 test("ticks a to-do in its note from the list", function()
   local dir = vault()
   edit(dir, "Home.md")

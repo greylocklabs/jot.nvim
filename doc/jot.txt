@@ -104,6 +104,16 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 :Jot sync                                                       *:Jot-sync*
     Sync the vault once, as the app is set to.
 
+:Jot add [words]                                                 *:Jot-add*
+    Add a to-do to the inbox as you would say it, asked for when not given:
+    `:Jot add call Soren tomorrow 3pm p1 #calls`, as `jot add` reads it.
+
+:Jot ls [notebook]                                                *:Jot-ls*
+    The notes in a notebook, or every note, by title, to open one.
+
+:Jot status                                                   *:Jot-status*
+    The vault, its notes and what is left to do, as `jot status` says.
+
 ==============================================================================
 3. Keys                                                           *jot-keys*
 

@@ -25,7 +25,7 @@ It needs no setup: opening a Markdown file in a vault starts the server. `:check
 
 In a note, `<CR>` follows a link, makes one from the word under the cursor, or ticks the to-do whose box it is on; `<BS>` goes back, and `<Tab>` and `<S-Tab>` move between links. Neovim's own keys for a language server work too: `K`, `gd`, `grr` for backlinks, `grn` to rename and `gO` for headings.
 
-Everything else is a `:Jot` command: `today`, `yesterday`, `tomorrow`, `diary`, `new`, `find`, `search`, `link`, `backlinks`, `todos`, `toggle`, `tags`, `rename`, `open` and `sync`. jot.nvim binds no keys outside notes; each command is a `<Plug>` mapping, as `<Plug>(jot-today)`, and a function, as `require("jot").today()`, to bind under a prefix of your own.
+Everything else is a `:Jot` command: `today`, `yesterday`, `tomorrow`, `diary`, `new`, `find`, `search`, `link`, `backlinks`, `todos`, `toggle`, `tags`, `rename`, `open`, `sync`, `add`, `ls` and `status`. jot.nvim binds no keys outside notes; each command is a `<Plug>` mapping, as `<Plug>(jot-today)`, and a function, as `require("jot").today()`, to bind under a prefix of your own.
 
 `:Jot todos` gathers the to-dos of every note into one buffer, with the app's views: `<CR>` ticks one in its note, `gf` opens its note, and editing the list and writing it changes the to-dos where they are, removes deleted ones and adds new lines to the inbox.
 
