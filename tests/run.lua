@@ -232,6 +232,36 @@ test("lists a notebook's notes to open one", function()
   eq(vim.fn.expand("%:p"), dir .. "/People/Mara.md", "opened")
 end, { lsp = true })
 
+test("makes a note in the notebook named", function()
+  local dir = vault()
+  edit(dir, "Home.md")
+  vim.cmd("Jot new People/Soren")
+  eq(vim.fn.expand("%:p"), dir .. "/People/Soren.md", "made")
+end, { lsp = true })
+
+test("deletes a note to the trash, with a Jot that can", function()
+  local dir = vault()
+  edit(dir, "People/Mara.md")
+  if require("jot.lsp").named("jot.trash", "") == "" then
+    return
+  end
+  vim.cmd("Jot delete")
+  eq(vim.fn.filereadable(dir .. "/People/Mara.md"), 0, "gone")
+  assert(#vim.fn.glob(dir .. "/.jot/trash/**/Mara.md", true, true) > 0, "in the trash")
+end, { lsp = true })
+
+test("renames the notebook, with a Jot that can", function()
+  local dir = vault()
+  edit(dir, "People/Mara.md")
+  if require("jot.lsp").named("jot.renameNotebook", "") == "" then
+    return
+  end
+  vim.cmd("Jot rename_notebook Cast")
+  eq(vim.fn.expand("%:p"), dir .. "/Cast/Mara.md", "the open note follows")
+  eq(vim.fn.isdirectory(dir .. "/People"), 0, "moved")
+  assert(saved(dir, "Home.md"):find("Cast/Mara.md", 1, true), saved(dir, "Home.md"))
+end, { lsp = true })
+
 test("ticks a to-do in its note from the list", function()
   local dir = vault()
   edit(dir, "Home.md")

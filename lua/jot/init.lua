@@ -55,18 +55,31 @@ function M.diary()
   })
 end
 
---- Makes a note called `title`, asked for when not given, in the notebook of the one open.
+--- The note open, by its path in the vault, or nothing when it is not one.
+---@param vault string?
+---@return string?
+local function current(vault)
+  local here = vim.api.nvim_buf_get_name(0)
+  if vault and here:sub(1, #vault + 1) == vault .. "/" then
+    return here:sub(#vault + 2)
+  end
+  return nil
+end
+
+--- Makes a note called `title`, asked for when not given, in the notebook of the one open, or
+--- in the one it names, as `Recipes/Pancakes`.
 ---@param title string?
 function M.new(title)
   local function make(name)
     if not name or vim.trim(name) == "" then
       return
     end
-    local vault = root()
-    local here = vim.api.nvim_buf_get_name(0)
     local folder = ""
-    if vault and here:sub(1, #vault + 1) == vault .. "/" then
-      folder = vim.fs.dirname(here:sub(#vault + 2))
+    if name:find("/", 1, true) then
+      folder, name = vim.trim(vim.fs.dirname(name)), vim.fs.basename(name)
+    else
+      local note = current(root())
+      folder = note and vim.fs.dirname(note) or ""
       folder = folder == "." and "" or folder
     end
     local made = lsp.run("jot.new", { title = name, folder = folder })
@@ -189,6 +202,73 @@ function M.open()
   vim.system({ program(), "open", "--vault", vault, file:sub(#vault + 2) })
 end
 
+--- Moves the note open to the vault's trash, where the app, or `jot trash restore`, brings it
+--- back.
+function M.delete()
+  local vault = root()
+  local note = current(vault)
+  if not note then
+    vim.notify("jot: this is not a note in the vault", vim.log.levels.WARN)
+    return
+  end
+  if lsp.named("jot.trash", "") == "" then
+    vim.notify("jot: deleting needs Jot 0.9 or later", vim.log.levels.WARN)
+    return
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  if lsp.run("jot.trash", { uri = vim.uri_from_bufnr(buf) }) then
+    vim.api.nvim_buf_delete(buf, { force = true })
+    vim.notify("jot: " .. note .. " is in the trash; jot trash restore brings it back")
+  end
+end
+
+--- Renames the notebook of the note open to `name`, asked for when not given, with every link
+--- into it. Notes it moves or rewrites that are open are read again.
+---@param name string?
+function M.rename_notebook(name)
+  local vault = root()
+  local note = current(vault)
+  local folder = note and vim.fs.dirname(note)
+  if not folder or folder == "." then
+    vim.notify("jot: this note is in no notebook", vim.log.levels.WARN)
+    return
+  end
+  if lsp.named("jot.renameNotebook", "") == "" then
+    vim.notify("jot: renaming notebooks needs Jot 0.9 or later", vim.log.levels.WARN)
+    return
+  end
+  local function rename(to)
+    if not to or vim.trim(to) == "" then
+      return
+    end
+    -- Saved first, as the server will not rewrite what an editor has not saved.
+    vim.cmd("silent! wall")
+    local done = lsp.run("jot.renameNotebook", { path = folder, name = vim.trim(to) })
+    if not done then
+      return
+    end
+    local from = vault .. "/" .. folder .. "/"
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      local file = vim.api.nvim_buf_get_name(buf)
+      if file:sub(1, #from) == from then
+        vim.api.nvim_buf_set_name(buf, vault .. "/" .. done.path .. "/" .. file:sub(#from + 1))
+        vim.api.nvim_buf_call(buf, function()
+          vim.cmd("silent! edit!")
+        end)
+      end
+    end
+    vim.cmd("silent! checktime")
+  end
+  if name and name ~= "" then
+    rename(name)
+  else
+    vim.ui.input(
+      { prompt = "Rename " .. folder .. " to: ", default = vim.fs.basename(folder) },
+      rename
+    )
+  end
+end
+
 --- Runs `jot <command>` for the vault with `words`, and gives what it printed, or nothing after
 --- saying why not.
 ---@param command string[] As { "ls", "--json" }
@@ -304,6 +384,8 @@ M.commands = {
   add = M.add,
   ls = M.ls,
   status = M.status,
+  delete = M.delete,
+  rename_notebook = M.rename_notebook,
 }
 
 return M
