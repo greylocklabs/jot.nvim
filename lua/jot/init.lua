@@ -189,6 +189,81 @@ function M.open()
   vim.system({ program(), "open", "--vault", vault, file:sub(#vault + 2) })
 end
 
+--- Runs `jot <command>` for the vault with `words`, and gives what it printed, or nothing after
+--- saying why not.
+---@param command string[] As { "ls", "--json" }
+---@param words string?
+---@return string?
+local function jot(command, words)
+  local vault = root()
+  if not vault then
+    return nil
+  end
+  local args = vim.list_extend({ program() }, command)
+  vim.list_extend(args, { "--vault", vault })
+  if words and words ~= "" then
+    table.insert(args, words)
+  end
+  local ok, done = pcall(function()
+    return vim.system(args, { text = true }):wait(10000)
+  end)
+  if not ok or done.code ~= 0 then
+    local said = ok and vim.trim(done.stderr ~= "" and done.stderr or done.stdout) or done
+    vim.notify("jot: " .. tostring(said), vim.log.levels.ERROR)
+    return nil
+  end
+  return done.stdout
+end
+
+--- Adds a to-do to the inbox from `words` as you would say them, asked for when not given:
+--- `call Soren tomorrow 3pm p1 #calls`.
+---@param words string?
+function M.add(words)
+  local function add(said)
+    if not said or vim.trim(said) == "" then
+      return
+    end
+    local out = jot({ "add", "--json" }, said)
+    local added = out and vim.json.decode(out)
+    if added then
+      local due = added.due ~= "" and (", due " .. added.due) or ""
+      vim.notify("jot: added " .. added.title .. due, vim.log.levels.INFO)
+    end
+  end
+  if words and words ~= "" then
+    add(words)
+  else
+    vim.ui.input({ prompt = "Add to-do: " }, add)
+  end
+end
+
+--- The notes in `notebook`, or all of them, by title, to open one.
+---@param notebook string?
+function M.ls(notebook)
+  local vault = root()
+  local out = jot({ "ls", "--order", "title", "--json" }, notebook)
+  if not vault or not out then
+    return
+  end
+  local list = vim.json.decode(out)
+  for _, note in ipairs(list) do
+    note.uri = vim.uri_from_fname(vault .. "/" .. note.path)
+  end
+  pick.pick(list, {
+    prompt = notebook and notebook ~= "" and notebook or "Notes",
+    format = note_label,
+    choose = open,
+  })
+end
+
+--- The vault, its notes and what is left to do.
+function M.status()
+  local out = jot({ "status" })
+  if out then
+    vim.notify(vim.trim(out), vim.log.levels.INFO)
+  end
+end
+
 --- Syncs the vault once, as the app is set to.
 function M.sync()
   local vault = root()
@@ -226,6 +301,9 @@ M.commands = {
   rename = M.rename,
   open = M.open,
   sync = M.sync,
+  add = M.add,
+  ls = M.ls,
+  status = M.status,
 }
 
 return M
