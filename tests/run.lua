@@ -265,6 +265,20 @@ test("renames the notebook, with a Jot that can", function()
   assert(saved(dir, "Home.md"):find("Cast/Mara.md", 1, true), saved(dir, "Home.md"))
 end, { lsp = true })
 
+test("lists cancelled to-dos, with a Jot that can", function()
+  local dir = vault()
+  vim.fn.writefile({ "- [-] Sell the boat @cancelled 2026-11-30" }, dir .. "/Dropped.md")
+  edit(dir, "Home.md")
+  if require("jot.lsp").named("jot.todos", "") == "" then
+    return
+  end
+  vim.cmd("Jot todos cancelled")
+  assert(row_of("Sell the boat"), "listed")
+  local text =
+    vim.api.nvim_buf_get_lines(0, row_of("Sell the boat") - 1, row_of("Sell the boat"), false)[1]
+  assert(text:find("[-]", 1, true), text)
+end, { lsp = true })
+
 test("ticks a to-do in its note from the list", function()
   local dir = vault()
   edit(dir, "Home.md")
