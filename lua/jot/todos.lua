@@ -7,7 +7,7 @@ local M = {}
 
 local ns = vim.api.nvim_create_namespace("jot.todos")
 
-M.views = { "today", "upcoming", "anytime", "all", "done", "inbox" }
+M.views = { "today", "upcoming", "anytime", "all", "done", "cancelled", "inbox" }
 
 --- What each list buffer shows, by buffer: its filter, and its to-dos by their marks.
 ---@class jot.TodoList
@@ -68,7 +68,7 @@ end
 ---@param view string
 ---@return string
 local function group(todo, view)
-  if view == "done" or todo.due == "" then
+  if view == "done" or view == "cancelled" or todo.due == "" then
     return todo.note
   end
   local today = os.date("%Y-%m-%d")
@@ -101,7 +101,8 @@ local function render(buf)
       table.insert(lines, "## " .. heading)
       last = heading
     end
-    table.insert(lines, (todo.done and "- [x] " or "- [ ] ") .. todo.text)
+    local box = todo.cancelled and "- [-] " or todo.done and "- [x] " or "- [ ] "
+    table.insert(lines, box .. todo.text)
     marks[#lines] = todo
   end
   if #todos == 0 then
