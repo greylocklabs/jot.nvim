@@ -22,8 +22,16 @@ vim.api.nvim_create_autocmd("LspAttach", {
 })
 
 -- Subcommands that take words, as `:Jot search ferry` or `:Jot new Big idea`.
-local takes_words =
-  { new = true, search = true, rename = true, todos = true, tags = true, add = true, ls = true }
+local takes_words = {
+  new = true,
+  search = true,
+  rename = true,
+  todos = true,
+  tags = true,
+  add = true,
+  ls = true,
+  rename_notebook = true,
+}
 
 vim.api.nvim_create_user_command("Jot", function(command)
   local name = command.fargs[1]

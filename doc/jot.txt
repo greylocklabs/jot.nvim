@@ -56,7 +56,7 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 
 :Jot new [title]                                                 *:Jot-new*
     Make a note in the notebook of the one open, asking its title when it is
-    not given.
+    not given. A title with a notebook, as `Recipes/Pancakes`, makes it there.
 
 :Jot find                                                       *:Jot-find*
     Pick a note by its title.
@@ -113,6 +113,15 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 
 :Jot status                                                   *:Jot-status*
     The vault, its notes and what is left to do, as `jot status` says.
+
+:Jot delete                                                   *:Jot-delete*
+    Move the note open to the vault's trash, where the app or `jot trash
+    restore` brings it back. Needs Jot 0.9.
+
+:Jot rename_notebook [name]                          *:Jot-rename_notebook*
+    Rename the notebook of the note open, with every link into it, asking the
+    name when it is not given. Open notes are saved first and read again
+    after. Needs Jot 0.9.
 
 ==============================================================================
 3. Keys                                                           *jot-keys*
