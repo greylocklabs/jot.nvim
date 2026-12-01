@@ -269,7 +269,10 @@ test("lists cancelled to-dos, with a Jot that can", function()
   local dir = vault()
   vim.fn.writefile({ "- [-] Sell the boat @cancelled 2026-11-30" }, dir .. "/Dropped.md")
   edit(dir, "Home.md")
+  -- An older Jot is not asked for a view it does not know.
   if require("jot.lsp").named("jot.todos", "") == "" then
+    vim.cmd("Jot todos cancelled")
+    eq(vim.fn.expand("%:p"), dir .. "/Home.md", "stays on the note")
     return
   end
   vim.cmd("Jot todos cancelled")
@@ -277,6 +280,30 @@ test("lists cancelled to-dos, with a Jot that can", function()
   local text =
     vim.api.nvim_buf_get_lines(0, row_of("Sell the boat") - 1, row_of("Sell the boat"), false)[1]
   assert(text:find("[-]", 1, true), text)
+end, { lsp = true })
+
+test("keeps a cancelled to-do cancelled when its words change, and opens it on [ ]", function()
+  local dir = vault()
+  vim.fn.writefile({
+    "- [-] Sell the boat @cancelled 2026-11-30",
+    "- [-] Paint the shed @cancelled 2026-11-30",
+  }, dir .. "/Dropped.md")
+  edit(dir, "Home.md")
+  if require("jot.lsp").named("jot.todos", "") == "" then
+    return
+  end
+  vim.cmd("Jot todos cancelled")
+  local boat = row_of("Sell the boat")
+  local line = vim.api.nvim_buf_get_lines(0, boat - 1, boat, false)[1]
+  vim.api.nvim_buf_set_lines(0, boat - 1, boat, false, { (line:gsub("the boat", "the old boat")) })
+  local shed = row_of("Paint the shed")
+  line = vim.api.nvim_buf_get_lines(0, shed - 1, shed, false)[1]
+  vim.api.nvim_buf_set_lines(0, shed - 1, shed, false, { (line:gsub("%[%-%]", "[ ]", 1)) })
+  vim.cmd("write")
+  local note = saved(dir, "Dropped.md")
+  assert(note:find("- [-] Sell the old boat @cancelled 2026-11-30", 1, true), note)
+  assert(note:find("- [ ] Paint the shed", 1, true), note)
+  assert(not note:find("Paint the shed @cancelled", 1, true), note)
 end, { lsp = true })
 
 test("ticks a to-do in its note from the list", function()

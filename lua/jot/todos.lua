@@ -178,6 +178,7 @@ local function write(buf)
   local list = lists[buf]
   local now = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local changes, added = {}, {}
+  local cancelling = false
 
   --- A line as edited where `todo` was drawn: what changed in it, or its removal.
   local function edited(todo, line)
@@ -190,8 +191,14 @@ local function write(buf)
     if words ~= todo.text then
       change.words = words
     end
-    if (box ~= " ") ~= todo.done then
-      change.done = box ~= " "
+    -- Against the box as drawn: [ ] opens it, [x] ticks it, and [-] is kept as it was, as the
+    -- list cannot cancel one; a cancelled to-do is told by its own mark, not by `done`.
+    local drawn = todo.cancelled and "-" or todo.done and "x" or " "
+    box = box:lower()
+    if box ~= drawn and box ~= "-" then
+      change.done = box == "x"
+    elseif box == "-" and drawn ~= "-" then
+      cancelling = true
     end
     if change.words or change.done ~= nil then
       table.insert(changes, change)
@@ -226,6 +233,9 @@ local function write(buf)
         new(line)
       end
     end
+  end
+  if cancelling then
+    vim.notify("jot: cancel a to-do in its note; the list keeps its box", vim.log.levels.WARN)
   end
   if #changes == 0 and #added == 0 then
     vim.bo[buf].modified = false
@@ -310,7 +320,13 @@ function M.next_view(buf)
   local filter = vim.deepcopy(lists[buf].filter)
   local at = vim.fn.index(M.views, filter.view) + 1
   filter.view = M.views[at % #M.views + 1]
-  M.open(filter, lists[buf].client)
+  -- An older Jot has no Cancelled view, so it is passed over.
+  local client = lists[buf].client
+  if filter.view == "cancelled" and client and lsp.named("jot.todos", "", client) == "" then
+    at = vim.fn.index(M.views, filter.view) + 1
+    filter.view = M.views[at % #M.views + 1]
+  end
+  M.open(filter, client)
 end
 
 --- <CR>: ticks the to-do whose box is under the cursor, or else opens its note.
@@ -347,6 +363,11 @@ function M.open(filter, client)
   -- Without a server, render says why, as it cannot start.
   if filter.query and client and lsp.named("jot.todos", "", client) == "" then
     vim.notify("jot: searching to-dos needs Jot 0.9 or later", vim.log.levels.WARN)
+    return
+  end
+  -- Nor does it know the Cancelled view, and would list other to-dos under its name.
+  if filter.view == "cancelled" and client and lsp.named("jot.todos", "", client) == "" then
+    vim.notify("jot: the cancelled view needs Jot 0.9 or later", vim.log.levels.WARN)
     return
   end
   local bufname = name(filter, client and client.root_dir)

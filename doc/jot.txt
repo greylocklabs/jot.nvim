@@ -82,8 +82,8 @@ Every command is a subcommand of `:Jot`, completed with <Tab>.
 :Jot todos [view] [#tag] [p1-p4] [search]                      *:Jot-todos*
     Open the to-do list: the to-dos of every note in a buffer, to tick, change,
     remove and add to, as |jot-todos| says. The view is `today`, `upcoming`,
-    `anytime`, `all`, the default, `done`, `cancelled` or `inbox`, as in the app, and a tag
-    and a priority narrow it. Other words are a search, as `jot todos` reads
+    `anytime`, `all`, the default, `done`, `cancelled` or `inbox`, as in the
+    app, and a tag and a priority narrow it. Other words are a search, as `jot todos` reads
     it: `:Jot todos due:..friday NOT tag:home`. Tags complete once `#` is
     typed. The inbox view needs a Jot newer than 0.8.4, and a search and the
     cancelled view Jot 0.9.
@@ -162,12 +162,16 @@ it.
             day it was done, its next one when it repeats, and its parents
             when all their own to-dos are done. Elsewhere, open its note.
     gf      Open the to-do's note at its line.
-    gv      The next view: today, upcoming, anytime, all, done, inbox.
+    gv      The next view: today, upcoming, anytime, all, done, cancelled,
+            inbox. With an older Jot, cancelled is passed over.
     R       Draw the list again.
 
 Edit the list as text, and |:write| it to make the changes in the notes:
 
-- A changed line changes that to-do's words, or its box, where it is.
+- A changed line changes that to-do's words, or its box, where it is. A
+  cancelled to-do shows as `[-]`; turning it to `[ ]` opens it again and to
+  `[x]` ticks it. The list cannot cancel one, so `[-]` typed elsewhere is
+  left as it was, and said so.
 - A deleted line removes the to-do from its note.
 - A new `- [ ]` line is added to the vault's inbox, read as quick add reads
   it, so `Call Mara tomorrow 3pm #work` is due then.
