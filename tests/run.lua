@@ -295,15 +295,15 @@ test("keeps a cancelled to-do cancelled when its words change, and opens it on [
   end
   vim.cmd("Jot todos cancelled")
   local boat = row_of("Sell the boat")
-  local line = vim.api.nvim_buf_get_lines(0, boat - 1, boat, false)[1]
-  vim.api.nvim_buf_set_lines(0, boat - 1, boat, false, { (line:gsub("the boat", "the old boat")) })
+  local text = vim.api.nvim_buf_get_lines(0, boat - 1, boat, false)[1]
+  vim.api.nvim_buf_set_lines(0, boat - 1, boat, false, { (text:gsub("the boat", "the old boat")) })
   local shed = row_of("Paint the shed")
-  line = vim.api.nvim_buf_get_lines(0, shed - 1, shed, false)[1]
-  vim.api.nvim_buf_set_lines(0, shed - 1, shed, false, { (line:gsub("%[%-%]", "[ ]", 1)) })
+  text = vim.api.nvim_buf_get_lines(0, shed - 1, shed, false)[1]
+  vim.api.nvim_buf_set_lines(0, shed - 1, shed, false, { (text:gsub("%[%-%]", "[ ]", 1)) })
   -- A box the list does not know leaves it as it was.
   local net = row_of("Mend the net")
-  line = vim.api.nvim_buf_get_lines(0, net - 1, net, false)[1]
-  vim.api.nvim_buf_set_lines(0, net - 1, net, false, { (line:gsub("%[%-%]", "[/]", 1)) })
+  text = vim.api.nvim_buf_get_lines(0, net - 1, net, false)[1]
+  vim.api.nvim_buf_set_lines(0, net - 1, net, false, { (text:gsub("%[%-%]", "[/]", 1)) })
   vim.cmd("write")
   local note = saved(dir, "Dropped.md")
   assert(note:find("- [-] Sell the old boat @cancelled 2026-11-30", 1, true), note)
