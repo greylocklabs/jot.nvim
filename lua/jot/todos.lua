@@ -191,11 +191,11 @@ local function write(buf)
     if words ~= todo.text then
       change.words = words
     end
-    -- Against the box as drawn: [ ] opens it, [x] ticks it, and [-] is kept as it was, as the
-    -- list cannot cancel one; a cancelled to-do is told by its own mark, not by `done`.
+    -- Against the box as drawn: [ ] opens it, [x] ticks it, and any other box is kept as it
+    -- was, as the list cannot cancel one; a cancelled to-do is told by its mark, not `done`.
     local drawn = todo.cancelled and "-" or todo.done and "x" or " "
     box = box:lower()
-    if box ~= drawn and box ~= "-" then
+    if box ~= drawn and (box == " " or box == "x") then
       change.done = box == "x"
     elseif box == "-" and drawn ~= "-" then
       cancelling = true
